@@ -1,0 +1,115 @@
+<!-- public/index.html -->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AJAX 计数器</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+        #counter-display { font-size: 48px; color: #333; margin: 20px 0; }
+        button { padding: 10px 20px; font-size: 16px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>AJAX 计数器演示</h1>
+    <div id="counter-display">--</div>
+    <button onclick="startCounting()">开始计数</button>
+    <button onclick="stopCounting()">停止计数</button>
+    <button onclick="resetCounter()">重置计数器</button>
+
+    <script>
+        let intervalId = null; // 用于存储定时器ID，以便可以清除它
+        const displayElement = document.getElementById('counter-display');
+
+        // 发起 AJAX 请求的函数
+        function fetchCounter() {
+            // 创建一个新的 XMLHttpRequest 对象
+            const xhr = new XMLHttpRequest();
+
+            // 配置请求：GET 方法，请求服务器的 /increment 端点
+            xhr.open('GET', '/increment', true);
+
+            // 设置响应处理器
+            xhr.onreadystatechange = function() {
+                // 当 readyState 为 4 (请求完成) 且 status 为 200 (成功) 时
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        try {
+                            // 解析服务器返回的 JSON 数据
+                            const response = JSON.parse(xhr.responseText);
+                            // 更新页面上的显示元素
+                            displayElement.textContent = response.count;
+                        } catch (e) {
+                            console.error("Error parsing JSON:", e);
+                            displayElement.textContent = "Error";
+                        }
+                    } else {
+                        console.error("Request failed. Status:", xhr.status);
+                        displayElement.textContent = "Error";
+                    }
+                }
+            };
+
+            // 设置请求超时时间（可选）
+            xhr.timeout = 5000; // 5秒
+
+            // 设置超时处理器（可选）
+            xhr.ontimeout = function () {
+                console.error("Request timed out.");
+                displayElement.textContent = "Timeout";
+            };
+
+            // 发送请求
+            xhr.send();
+        }
+
+        // 开始计数的函数
+        function startCounting() {
+            if (intervalId) {
+                // 如果已经在计数，则先停止之前的计数
+                clearInterval(intervalId);
+            }
+            // 每隔 1000 毫秒 (1 秒) 调用一次 fetchCounter 函数
+            intervalId = setInterval(fetchCounter, 1000);
+            // 立即获取一次初始值
+            fetchCounter();
+        }
+
+        // 停止计数的函数
+        function stopCounting() {
+            if (intervalId) {
+                // 清除定时器
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+        }
+
+        // 重置计数器的函数
+        function resetCounter() {
+            stopCounting(); // 停止计数
+            // 创建一个新的 XMLHttpRequest 对象来重置服务器上的计数器
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/get-count', true); // 这里可以调用一个重置接口，或调用获取初始值接口
+            // 或者，如果你服务器有专门的重置接口，比如 /reset
+            // xhr.open('GET', '/reset', true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4 && xhr.status === 200) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        displayElement.textContent = response.count; // 假设 /get-count 返回 0 或初始值
+                        // 如果你有 /reset 接口，它应该返回重置后的值
+                        // displayElement.textContent = response.newCount;
+                    } catch (e) {
+                        console.error("Error parsing reset response:", e);
+                    }
+                }
+            };
+            xhr.send();
+        }
+    </script>
+
+</body>
+</html>
