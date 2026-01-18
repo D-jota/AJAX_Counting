@@ -33,7 +33,7 @@ app.get('/increment', (req, res) => {
 
 /*to check whether update github repository*/
 console.log("update!");
-
+console.log("update!");
 // 启动服务器监听指定端口
 app.listen(port, () => {
     console.log(`Server running at http://localhost:${port}/`);
